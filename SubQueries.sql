@@ -12,7 +12,7 @@ WHERE department_id = (
     SELECT department_id
     FROM employee
     GROUP BY department_id
-    ORDER BY AVG(salary) DESC
+    ORDER BY AVG(salary) DESC, department_id
     LIMIT 1
 );
 
@@ -25,13 +25,14 @@ WHERE emp_id IN (SELECT DISTINCT emp_id FROM sales);
 SELECT employee.name
 FROM employee
 JOIN sales ON employee.emp_id = sales.emp_id
-ORDER BY sales.sale_amount DESC
+ORDER BY sales.sale_amount DESC, sales.sale_id
 LIMIT 1;
 
 /* 5. Retrieve the names of employees whose salaries are higher than Shubham’s salary.*/
 SELECT name
 FROM employee
-WHERE salary > (SELECT salary FROM employee WHERE name = 'Shubham');
+-- Use the sample employee's ID because names can repeat.
+WHERE salary > (SELECT salary FROM employee WHERE emp_id = 3);
 
 
 -- Intermediate Level Queries
@@ -42,9 +43,9 @@ FROM employee
 WHERE department_id = (
     SELECT department_id
     FROM employee
-    WHERE name = 'Abhishek'
+    WHERE emp_id = 2
 )
-AND name != 'Abhishek';
+AND emp_id <> 2;
 
 /* 2. List departments that have at least one employee earning more than ₹60,000.*/
 SELECT DISTINCT department.department_name
@@ -53,11 +54,11 @@ JOIN employee ON department.department_id = employee.department_id
 WHERE employee.salary > 60000;
  
 /* 3. Find the department name of the employee who made the highest sale.*/
-SELECT dapartment.department_name
+SELECT department.department_name
 FROM department
 JOIN employee ON department.department_id = employee.department_id
-JOIN sales ON employee.emp_id = employee.emp_id
-ORDER BY sales.sale_amount DESC
+JOIN sales ON employee.emp_id = sales.emp_id
+ORDER BY sales.sale_amount DESC, sales.sale_id
 LIMIT 1;
 
 /* 4. Retrieve employees who have made sales greater than the average sale amount.*/
@@ -77,9 +78,9 @@ WHERE sales.emp_id IN (
 
 -- Advanced Level
 /* 1. Find employees who have not made any sales.*/
-SELECT name
-FROM employee
-WHERE emp_id NOT IN (SELECT DISTINCT emp_id FROM sales);
+SELECT e.name
+FROM employee e
+WHERE NOT EXISTS (SELECT 1 FROM sales s WHERE s.emp_id = e.emp_id);
 
 /* 2. List departments where the average salary is above ₹55,000.*/
 SELECT department.department_name
@@ -97,14 +98,17 @@ GROUP BY department.department_name
 HAVING SUM(sales.sale_amount) > 10000;
 
 /* 4. Find the employee who has made the second-highest sale.*/
-SELECT employee.name
-FROM employee
-JOIN sales ON employee.emp_id = sales.emp_id
-ORDER BY sales.sale_amount DESC
-LIMIT 1 OFFSET 1;
+SELECT DISTINCT e.emp_id, e.name
+FROM employee e
+JOIN sales s ON e.emp_id = s.emp_id
+WHERE s.sale_amount = (
+    SELECT MAX(sale_amount)
+    FROM sales
+    WHERE sale_amount < (SELECT MAX(sale_amount) FROM sales)
+)
+ORDER BY e.emp_id;
 
 /* 5. Retrieve the names of employees whose salary is greater than the highest sale amount recorded.*/
 SELECT name
 FROM employee
 WHERE salary > (SELECT MAX(sale_amount) FROM sales);
-
